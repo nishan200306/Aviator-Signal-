@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="si">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Aviator Signal</title>
+
+  <link rel="preconnect" href="https://cdn.simpleicons.org" crossorigin>
+  <link rel="dns-prefetch" href="//cdn.simpleicons.org">
+  <link rel="preload" as="image" href="https://cdn.simpleicons.org/facebook/FFFFFF" crossorigin>
+  <link rel="preload" as="image" href="https://cdn.simpleicons.org/whatsapp/FFFFFF" crossorigin>
+  <link rel="preload" as="image" href="https://cdn.simpleicons.org/youtube/FFFFFF" crossorigin>
+  <link rel="preload" as="image" href="https://cdn.simpleicons.org/telegram/FFFFFF" crossorigin>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;800&family=Poppins:wght@600;700&display=swap" rel="stylesheet" />
+
+  <style>
+    :root{
+      --bg-deep: #0a0407;
+      --red-1: #FF3B4E;
+      --red-2: #FF1744;
+      --text: #FCEFF2;
+      --card-border: #FF3B4E66;
+      --btn-bg: #2B0A12;
+
+      --ok: #28e77a;
+      --bad: #ff5a5a;
+
+      --fb:#1877F2; --yt:#FF0000; --wa:#25D366; --tg:#229ED9;
+    }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; margin: 0; }
+    body {
+      font-family: 'Poppins', system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      color: var(--text);
+      background: #000; /* Intro දීදි පමණක් පෙනෙන background */
+      overflow: hidden;
+    }
+
+    /* Brand header */
+    .topbar {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 5;
+      display: grid; place-items: center;
+      padding: 12px 16px 6px 16px;
+      background: linear-gradient(180deg, rgba(255,59,78,0.15), rgba(0,0,0,0));
+      pointer-events: none;
+    }
+    .brand {
+      pointer-events: auto; margin: 0;
+      font-weight: 900; letter-spacing: 1px;
+      font-size: clamp(22px, 5vw, 34px);
+      color: var(--red-1);
+      text-shadow: 0 0 16px rgba(255,59,78,0.6), 0 0 32px rgba(255,23,68,0.45);
+      font-family: 'Orbitron', system-ui, sans-serif;
+    }
+    .subtag {
+      pointer-events: auto;
+      margin-top: 4px;
+      font-size: 12px; font-weight: 800; letter-spacing: .3px;
+      color: #ffb3bd;
+      text-shadow: 0 0 10px rgba(255,59,78,0.35);
+    }
+
+    /* World (UI + bg) — hidden until reveal */
+    #world {
+      position: relative; width: 100%; height: 100%;
+      opacity: 0;
+      clip-path: circle(0% at 50% 50%);
+      transition: opacity .45s ease, clip-path .9s cubic-bezier(0.22,1,0.36,1);
+    }
+    #world.reveal {
+      opacity: 1;
+      clip-path: circle(150% at 50% 50%);
+      background: radial-gradient(circle at 50% -10%, #16070c 0%, var(--bg-deep) 70%) fixed;
+    }
+
+    /* Starfield */
+    #starfield { position: fixed; inset: 0; z-index: 0; }
+    .overlay {
+      position: fixed; inset: 0; z-index: 1; pointer-events: none;
+      background: radial-gradient(80% 60% at 50% 12%, rgba(255,59,78,0.18), rgba(0,0,0,0));
+      mix-blend-mode: screen;
+    }
+
+    /* Screens */
+    .app { position: relative; z-index: 2; height: 100%; padding-top: 92px; }
+    .screen {
+      position: absolute; inset: 92px 16px 16px 16px;
+      display: grid; place-items: center;
+      transition: opacity .25s ease, transform .25s ease, visibility .25s ease;
+    }
+    .screen.hidden { opacity: 0; transform: translateX(24px); visibility: hidden; pointer-events: none; }
+    .screen.show   { opacity: 1; transform: translateX(0); visibility: visible; }
+
+    .container {
+      width: min(520px, 92vw);
+      display: flex; flex-direction: column; gap: 18px; align-items: center;
+      background: linear-gradient(180deg, rgba(43,10,18,0.55), rgba(43,10,18,0.28));
+      border: 2px solid var(--card-border); border-radius: 16px;
+      padding: 22px 18px 24px;
+      box-shadow: 0 0 28px 2px rgba(255,59,78,0.22), 0 0 60px 12px rgba(255,59,78,0.14);
+      backdrop-filter: blur(4px);
+    }
+
+    .display {
+      width: 100%; padding: 24px 18px; border-radius: 16px;
+      background: rgba(255,59,78,0.06); border: 2px solid var(--card-border);
+      box-shadow: 0 0 24px rgba(255,59,78,0.22), inset 0 0 24px rgba(255,59,78,0.08);
+      text-align: center; user-select: none;
+    }
+    .odd {
+      font-family: 'Orbitron', monospace; font-weight: 800;
+      font-size: clamp(42px, 10vw, 64px); color: var(--red-1); letter-spacing: 1.5px;
+      text-shadow: 0 0 22px rgba(255,82,82,0.6), 0 0 48px rgba(255,82,82,0.4);
+      transition: transform .18s ease;
+    }
+    .odd.pop { transform: scale(1.06); }
+
+    .btn {
+      width: 100%; padding: 16px 18px; border-radius: 14px; border: none;
+      color: #fff; background: var(--btn-bg);
+      font-family: 'Orbitron', sans-serif; font-weight: 800; font-size: clamp(18px, 3.8vw, 24px);
+      letter-spacing: 1.2px; cursor: pointer;
+      box-shadow: 0 8px 24px rgba(255,59,78,0.35), 0 0 24px rgba(255,59,78,0.25);
+      transition: transform .06s ease, filter .2s ease, background .2s ease;
+    }
+    .btn:hover { filter: brightness(1.06); }
+    .btn:active { transform: translateY(1px) scale(0.995); }
+
+    .tools { width: 100%; display: flex; gap: 10px; }
+    .small-btn {
+      flex: 1; padding: 10px 12px; border-radius: 10px;
+      border: 1px solid var(--card-border);
+      background: rgba(255,59,78,0.08);
+      color: #FFECEF; font-size: 13px; cursor: pointer;
+      font-weight: 700;
+    }
+
+    .socials { display: flex; gap: 14px; margin-top: 6px; }
+    .socials a { width: 46px; height: 46px; display: grid; place-items: center; border-radius: 50%; color: #fff; text-decoration: none; box-shadow: 0 0 14px rgba(255,59,78,0.2), 0 4px 12px rgba(0,0,0,0.35); }
+    .socials img { width: 22px; height: 22px; display: block; }
+    .socials a[data-brand="facebook"] { background: var(--fb); }
+    .socials a[data-brand="youtube"]  { background: var(--yt); }
+    .socials a[data-brand="whatsapp"] { background: var(--wa); }
+    .socials a[data-brand="telegram"] { background: var(--tg); }
+
+    .history { width: 100%; display: grid; gap: 8px; }
+    .history-row { display: flex; justify-content: space-between; font-family: 'Orbitron', monospace; font-size: 14px; opacity: 0.9; }
+    .history-row .tag { padding: 4px 8px; background: rgba(255,59,78,0.08); border: 1px solid var(--card-border); border-radius: 8px; }
+
+    /* Connect screen */
+    .backRow { width: 100%; display: flex; justify-content: space-between; align-items: center; }
+    .linkBtn { background: transparent; border: 1px solid var(--card-border); color: var(--text); padding: 8px 12px; border-radius: 10px; cursor: pointer; font-weight: 700; }
+    .connect-panel { width: 100%; display: grid; gap: 12px; }
+    .field { display: grid; grid-template-columns: 130px 1fr; gap: 10px; align-items: center; }
+    .field label { font-weight: 700; font-size: 13px; color: #ffd2d8; }
+    .field input { background: rgba(255,255,255,0.05); border: 1.5px solid var(--card-border); color: var(--text); padding: 10px 12px; border-radius: 10px; outline: none; }
+    .sysBtn { justify-self: start; padding: 10px 14px; border-radius: 10px; border: 1.5px solid var(--card-border); background: rgba(255,59,78,0.1); color: #ffeef1; font-weight: 800; cursor: pointer; letter-spacing: .6px; }
+    .status { justify-self: start; padding: 8px 12px; border-radius: 10px; font-weight: 800; letter-spacing: .6px; display: none; }
+    .status.ok  { display:inline-block; color: var(--ok);  background: rgba(40,231,122,0.12); border: 1.5px solid rgba(40,231,122,0.45); text-shadow: 0 0 8px rgba(40,231,122,0.25); }
+    .status.bad { display:inline-block; color: var(--bad); background: rgba(255,90,90,0.12); border: 1.5px solid rgba(255,90,90,0.45); text-shadow: 0 0 8px rgba(255,90,90,0.25); }
+
+    /* Intro (Aviator + spinning red rings) */
+    #intro {
+      position: fixed; inset: 0; z-index: 10; display: grid; place-items: center;
+      background: radial-gradient(60% 60% at 50% 40%, rgba(0,0,0,0.88), rgba(0,0,0,0.98));
+      opacity: 0; visibility: hidden; transition: opacity .4s ease, visibility .4s ease;
+    }
+    #intro.show { opacity: 1; visibility: visible; }
+    .skipIntro {
+      position: absolute; top: 14px; right: 14px; z-index: 11;
+      padding: 6px 10px; border-radius: 10px; border: 1px solid var(--card-border);
+      background: rgba(255,255,255,0.06); color: var(--text);
+      font-weight: 800; cursor: pointer;
+    }
+    .badge {
+      position: relative; width: 180px; height: 180px; border-radius: 50%;
+      display: grid; place-items: center;
+      background: radial-gradient(circle at 50% 50%, rgba(255,23,68,0.24), rgba(255,59,78,0.08));
+      border: 2px solid rgba(255,59,78,0.35);
+      box-shadow: 0 0 32px rgba(255,59,78,0.35), inset 0 0 36px rgba(255,59,78,0.22);
+      animation: popIn .45s ease both;
+      overflow: visible;
+    }
+    .ring { position: absolute; inset: -16px; border-radius: 50%; border: 2px solid transparent; }
+    .ring.r1 { border-top-color: var(--red-1); border-left-color: var(--red-1); animation: spin 2.6s linear infinite; }
+    .ring.r2 { inset: -32px; border-bottom-color: var(--red-2); border-right-color: var(--red-2); animation: spin 3.6s linear infinite reverse; opacity: .75; }
+    .ring.r3 { inset: -52px; border-top-color: rgba(255,59,78,.55); animation: spin 5.2s linear infinite; opacity: .55; }
+    .ripple {
+      position: absolute; inset: 0; border-radius: 50%;
+      border: 2px solid rgba(255,59,78,0.3); animation: ripple 1.6s ease-out infinite;
+    }
+    .ripple:nth-child(1){ animation-delay: 0s; }
+    .ripple:nth-child(2){ animation-delay: .35s; }
+    .ripple:nth-child(3){ animation-delay: .7s; }
+
+    .aviator {
+      width: 84px; height: 84px; color: var(--red-1);
+      filter: drop-shadow(0 0 12px rgba(255,59,78,0.6));
+      animation: floaty 2.2s ease-in-out infinite;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+    @keyframes popIn { from { transform: scale(.9); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+    @keyframes ripple { 0% { transform: scale(0.9); opacity: .9; } 70% { transform: scale(1.25); opacity: .15; } 100% { transform: scale(1.35); opacity: 0; } }
+    @keyframes floaty { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+  </style>
+</head>
+<body>
+
+  <!-- Intro overlay -->
+  <div id="intro" aria-modal="true" role="dialog">
+    <button class="skipIntro" id="skipIntro">Skip ✕</button>
+    <div class="badge">
+      <div class="ring r1"></div>
+      <div class="ring r2"></div>
+      <div class="ring r3"></div>
+      <div class="ripple"></div>
+      <div class="ripple"></div>
+      <div class="ripple"></div>
+      <!-- Aviator icon -->
+      <svg class="aviator" viewBox="0 0 64 64" fill="currentColor" aria-hidden="true">
+        <path d="M60 30.5c.9.5.9 2.5 0 3L40 42l-7 16-5-12-8 3-5-8 12-4L4 35l-2-5 38-3 20 3.5z"/>
+      </svg>
+    </div>
+  </div>
+
+  <!-- World (revealed after intro) -->
+  <div id="world">
+    <!-- Background -->
+    <canvas id="starfield" aria-hidden="true"></canvas>
+    <div class="overlay" aria-hidden="true"></div>
+
+    <!-- Header -->
+    <header class="topbar">
+      <h1 class="brand">Aviator Signal</h1>
+      <div class="subtag">this hack work only this promo code ( VIP444 )</div>
+    </header>
+
+    <!-- App -->
+    <main class="app" role="main">
+      <!-- Home -->
+      <section id="home" class="screen show">
+        <div class="container">
+          <div class="display" aria-live="polite">
+            <div id="odd" class="odd">x0.00</div>
+          </div>
+          <button id="generate" class="btn">GENERATE</button>
+
+          <div class="tools">
+            <button id="connectBtn" class="small-btn">Connect</button>
+            <button id="clearBtn" class="small-btn">Clear History</button>
+          </div>
+
+          <div id="history" class="history" aria-label="Recent values"></div>
+
+          <!-- All social icons -> open Telegram chat @nishan_1xbet -->
+          <div class="socials" aria-label="Social links">
+            <a class="open-tg" data-brand="facebook" href="https://t.me/nishan_1xbet" aria-label="Facebook">
+              <img alt="Facebook" src="https://cdn.simpleicons.org/facebook/FFFFFF" width="22" height="22">
+            </a>
+            <a class="open-tg" data-brand="whatsapp" href="https://t.me/nishan_1xbet" aria-label="WhatsApp">
+              <img alt="WhatsApp" src="https://cdn.simpleicons.org/whatsapp/FFFFFF" width="22" height="22">
+            </a>
+            <a class="open-tg" data-brand="youtube" href="https://t.me/nishan_1xbet" aria-label="YouTube">
+              <img alt="YouTube" src="https://cdn.simpleicons.org/youtube/FFFFFF" width="22" height="22">
+            </a>
+            <a class="open-tg" data-brand="telegram" href="https://t.me/nishan_1xbet" aria-label="Telegram">
+              <img alt="Telegram" src="https://cdn.simpleicons.org/telegram/FFFFFF" width="22" height="22">
+            </a>
+          </div>
+        </div>
+      </section>
+
+      <!-- Connect -->
+      <section id="connect" class="screen hidden" aria-label="Connect to system">
+        <div class="container">
+          <div class="backRow" style="width:100%">
+            <button id="backHome" class="linkBtn">← Back</button>
+            <div style="opacity:.8;font-size:13px">Secure connect</div>
+          </div>
+
+          <div class="connect-panel">
+            <div class="field">
+              <label for="gameId">Your Game ID</label>
+              <input id="gameId" type="text" placeholder="Enter your game id" autocomplete="username">
+            </div>
+            <div class="field">
+              <label for="pwd">Password</label>
+              <input id="pwd" type="password" placeholder="password" value="" autocomplete="current-password">
+            </div>
+
+            <button id="sysConnect" class="sysBtn">System Connect</button>
+            <div id="connStatus" class="status" aria-live="polite"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    // Intro control + reveal
+    const intro = document.getElementById('intro');
+    const skipIntro = document.getElementById('skipIntro');
+    const world = document.getElementById('world');
+    const INTRO_TIME = 2200;
+
+    function openIntro(){ intro.classList.add('show'); }
+    function closeIntro(){
+      intro.classList.remove('show');
+      world.classList.add('reveal');
+      setTimeout(()=> { try { resizeStarfield && resizeStarfield(); } catch(_){} }, 50);
+    }
+    skipIntro.addEventListener('click', closeIntro);
+    window.addEventListener('load', () => {
+      openIntro();
+      setTimeout(closeIntro, INTRO_TIME);
+    });
+  </script>
+
+  <script>
+    // Odds logic
+    function generateMockOdd() {
+      const r = Math.random();
+      let v;
+      if (r < 0.70) v = 1.00 + Math.random() * 1.00;
+      else if (r < 0.90) v = 2.00 + Math.random() * 3.00;
+      else v = 5.00 + Math.random() * 20.00;
+      return Math.round(v * 100) / 100;
+    }
+    const fmt = (n) => 'x' + n.toFixed(2);
+
+    const scripted = [1.17, 1.98, 1.15, 2.13];
+    let scriptIndex = 0;
+
+    const oddEl = document.getElementById('odd');
+    const genBtn = document.getElementById('generate');
+    const clearBtn = document.getElementById('clearBtn');
+    const historyEl = document.getElementById('history');
+
+    const history = [];
+    function pushHistory(val){
+      history.unshift({ val, at: new Date() });
+      if (history.length > 3) history.pop();
+      renderHistory();
+    }
+    function renderHistory(){
+      historyEl.innerHTML = history.map(h => {
+        const t = h.at.toLocaleTimeString([], {hour:'2-digit', minute:'2-digit', second:'2-digit'});
+        return `<div class="history-row"><span>${t}</span><span class="tag">${fmt(h.val)}</span></div>`;
+      }).join('');
+    }
+    function popAnimation(el){
+      el.classList.add('pop'); setTimeout(() => el.classList.remove('pop'), 160);
+    }
+
+    genBtn.addEventListener('click', () => {
+      const v = (scriptIndex < scripted.length) ? scripted[scriptIndex++] : generateMockOdd();
+      oddEl.textContent = fmt(v);
+      popAnimation(oddEl);
+      pushHistory(v);
+    });
+    clearBtn.addEventListener('click', () => { history.length = 0; renderHistory(); });
+  </script>
+
+  <script>
+    // Screen navigation
+    const homeScr = document.getElementById('home');
+    const connectScr = document.getElementById('connect');
+    const connectBtn = document.getElementById('connectBtn');
+    const backHome = document.getElementById('backHome');
+
+    function showScreen(name){
+      if (name === 'connect'){
+        homeScr.classList.add('hidden'); homeScr.classList.remove('show');
+        connectScr.classList.remove('hidden'); connectScr.classList.add('show');
+        setTimeout(()=> document.getElementById('gameId').focus(), 50);
+      } else {
+        connectScr.classList.add('hidden'); connectScr.classList.remove('show');
+        homeScr.classList.remove('hidden'); homeScr.classList.add('show');
+      }
+    }
+    connectBtn.addEventListener('click', () => showScreen('connect'));
+    backHome.addEventListener('click', () => showScreen('home'));
+  </script>
+
+  <script>
+    // Connect logic (password vip444)
+    const sysConnect = document.getElementById('sysConnect');
+    const gameId = document.getElementById('gameId');
+    const pwd = document.getElementById('pwd');
+    const connStatus = document.getElementById('connStatus');
+
+    sysConnect.addEventListener('click', () => {
+      const ok = pwd.value.trim().toLowerCase() === 'vip444';
+      connStatus.textContent = ok ? 'System Connect' : 'System Unconnect';
+      connStatus.className = 'status ' + (ok ? 'ok' : 'bad');
+    });
+  </script>
+
+  <script>
+    // Social icons -> open Telegram @nishan_1xbet (try app first, then web)
+    const TG_USER = 'nishan_1xbet';
+    document.querySelectorAll('.open-tg').forEach(a => {
+      a.addEventListener('click', (e) => {
+        e.preventDefault();
+        const deep = `tg://resolve?domain=${TG_USER}`;
+        const web  = `https://t.me/${TG_USER}`;
+        // try open Telegram app
+        window.location.href = deep;
+        // fallback to web after a short delay
+        setTimeout(() => { window.open(web, '_blank'); }, 500);
+      });
+    });
+  </script>
+
+  <script>
+    // Starfield background
+    const canvas = document.getElementById('starfield');
+    const ctx = canvas.getContext('2d', { alpha: true });
+    let stars = [], width = 0, height = 0, dpr = 1;
+
+    function resizeStarfield(){
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      width = innerWidth; height = innerHeight;
+      canvas.width = Math.floor(width * dpr);
+      canvas.height = Math.floor(height * dpr);
+      canvas.style.width = width + 'px';
+      canvas.style.height = height + 'px';
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      initStars();
+    }
+    window.addEventListener('resize', resizeStarfield);
+
+    function makeStar() {
+      const r = 0.4 + Math.random() * 1.6;
+      const speed = 10 + r * 35;
+      const angle = (-90 + (Math.random() * 20 - 10)) * Math.PI / 180;
+      return {
+        x: Math.random() * width,
+        y: Math.random() * height,
+        r, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed,
+        twPhase: Math.random() * Math.PI * 2, twSpeed: 0.6 + Math.random() * 1.4,
+      };
+    }
+    function initStars(){
+      const count = Math.min(220, Math.floor((width * height) / 9000));
+      stars = []; for (let i=0;i<count;i++) stars.push(makeStar());
+    }
+
+    let lastT = performance.now();
+    function animate(now){
+      const dt = Math.min((now - lastT) / 1000, 0.05); lastT = now;
+      ctx.clearRect(0,0,width,height);
+      for (const s of stars){
+        s.x += s.vx * dt; s.y += s.vy * dt;
+        if (s.x < -8) s.x = width + 8; if (s.x > width + 8) s.x = -8;
+        if (s.y < -8) s.y = height + 8; if (s.y > height + 8) s.y = -8;
+        const tw = (Math.sin(now/1000 * (1.2*s.twSpeed) + s.twPhase) + 1) / 2;
+        const alpha = 0.25 + tw * 0.65; const rad = s.r * (0.9 + tw * 0.35);
+        ctx.fillStyle = `rgba(255,255,255,${alpha})`;
+        ctx.beginPath(); ctx.arc(s.x, s.y, rad, 0, Math.PI*2); ctx.fill();
+      }
+      requestAnimationFrame(animate);
+    }
+    // init after reveal (world is clipped until intro closes)
+    resizeStarfield(); requestAnimationFrame(animate);
+  </script>
+</body>
+</html>
